@@ -33,6 +33,7 @@
       body {
         margin: 0;
         padding: 0;
+        width: 100%;
         height: auto;
         overflow: hidden;
         font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
@@ -43,15 +44,21 @@
         -webkit-font-smoothing: antialiased;
       }
       .shell {
+        width: 100%;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         max-height: 100vh;
         min-height: 0;
+        overflow: hidden;
       }
       .mode-list {
+        width: 100%;
+        min-width: 0;
         flex: 0 1 auto;
         min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
         scrollbar-width: thin;
         scrollbar-color: var(--orca-border, var(--fallback-border)) transparent;
         padding: 6px;
@@ -72,6 +79,8 @@
       .mode-item {
         appearance: none;
         width: 100%;
+        min-width: 0;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -109,6 +118,7 @@
       .mode-main {
         min-width: 0;
         flex: 1;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         gap: 2px;
@@ -144,9 +154,10 @@
         font-size: 11px;
         line-height: 1.35;
         color: var(--orca-muted-foreground, var(--fallback-muted));
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .mode-right {
         flex-shrink: 0;
@@ -192,7 +203,7 @@
         height: 11px;
         border-radius: 50%;
         border: 1.5px solid var(--orca-border, var(--fallback-border));
-        border-top-color: var(--orca-foreground, var(--fallback-fg));
+        border-top-color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
         animation: spin 0.7s linear infinite;
       }
       @keyframes spin {
@@ -207,6 +218,8 @@
         color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       .footer {
+        width: 100%;
+        min-width: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -250,6 +263,10 @@
       .btn-ghost:hover {
         background: var(--orca-accent, var(--fallback-accent));
         color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
+      }
+      .btn-ghost:focus-visible {
+        outline: 1.5px solid var(--orca-ring, var(--fallback-muted));
+        outline-offset: -1.5px;
       }
     </style>
   </head>
@@ -415,7 +432,12 @@
             }
             html += '</span>'
             if (tpl.description) {
-              html += '<span class="mode-desc">' + escapeHtml(tpl.description) + '</span>'
+              html +=
+                '<span class="mode-desc" title="' +
+                escapeHtml(tpl.description) +
+                '">' +
+                escapeHtml(tpl.description) +
+                '</span>'
             }
             html += '</span>'
 

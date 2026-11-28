@@ -13,6 +13,11 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
     expect(result.manifest.publisher).toBe('lklbescooperation')
     expect(result.manifest.version).toBe('1.2.0')
     expect(result.manifest.version).toBe(result.pkg.version)
+    expect(result.manifest.icon).toBe('images/icon.png')
+    expect(result.manifest.cover).toMatchObject({
+      path: 'images/cover.png'
+    })
+    expect(result.manifest.cover.alt.length).toBeGreaterThan(0)
     expect(result.manifest.capabilities.map((c) => c.kind)).toEqual([
       'composer:prompt',
       'storage:own',
@@ -40,5 +45,7 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
     expect(popoverHtml).toContain('height: auto;')
     expect(popoverHtml).toContain('padding: 7px 8px 7px 14px;')
     expect(popoverHtml).toContain('scrollbar-width: thin;')
+    expect(popoverHtml).toContain('overflow-x: hidden;')
+    expect(popoverHtml).toContain('-webkit-line-clamp: 2;')
   })
 })
