@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prompt Optimizer</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--orca-foreground, #18181b);
+        background: var(--orca-background, #ffffff);
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+      .subnav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+      .tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .tab-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--orca-muted-foreground, #71717a);
+        border-radius: 6px;
+        padding: 5px 11px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .tab-btn:hover {
+        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
+        color: var(--orca-foreground, #18181b);
+      }
+      .tab-btn[aria-selected='true'] {
+        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
+        color: var(--orca-foreground, #18181b);
+        border-color: var(--orca-border, rgba(128, 128, 128, 0.22));
+      }
+      .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .save-pill {
+        font-size: 11.5px;
+        color: var(--orca-muted-foreground, #71717a);
+      }
+      .save-pill.ok {
+        color: #16a34a;
+      }
+      .content {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 18px 20px 28px;
+      }
+      .container {
+        max-width: 1040px;
+        margin: 0 auto;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      @media (max-width: 760px) {
+        .split {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .card {
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
+        border-radius: 10px;
+        background: var(--orca-card, transparent);
+        padding: 14px;
+      }
+      .card + .card {
+        margin-top: 14px;
+      }
+      .card-title {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .card-desc {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--orca-muted-foreground, #71717a);
+      }
+      .list-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .list-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--orca-muted-foreground, #71717a);
+      }
+      .tpl-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .tpl-item {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--orca-foreground, #18181b);
+        border-radius: 7px;
+        padding: 8px 10px;
+        font: inherit;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .tpl-item:hover {
+        background: var(--orca-accent, rgba(128, 128, 128, 0.1));
+      }
+      .tpl-item[aria-current='true'] {
+        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
+        border-color: var(--orca-border, rgba(128, 128, 128, 0.24));
+      }
+      .tpl-item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-weight: 500;
+      }
+      .tpl-item-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .kbd-hint {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 4px;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.25));
+        background: var(--orca-muted, rgba(128, 128, 128, 0.08));
+        color: var(--orca-muted-foreground, #71717a);
+        font-family: var(--orca-font-mono, ui-monospace, monospace);
+        font-size: 10px;
+        line-height: 1;
+      }
+      .tpl-item-sub {
+        font-size: 11px;
+        color: var(--orca-muted-foreground, #71717a);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 1px 7px;
+        font-size: 10.5px;
+        font-weight: 500;
+        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
+        color: var(--orca-secondary-foreground, var(--orca-foreground, #18181b));
+      }
+      .badge.accent {
+        background: color-mix(in srgb, var(--orca-primary, #18181b) 14%, transparent);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 640px) {
+        .form-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .field label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--orca-foreground, #18181b);
+      }
+      .field-hint {
+        font-size: 11px;
+        color: var(--orca-muted-foreground, #71717a);
+      }
+      input[type='text'],
+      input[type='password'],
+      input[type='number'],
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.25));
+        border-radius: 6px;
+        background: var(--orca-input, var(--orca-background, transparent));
+        color: var(--orca-foreground, #18181b);
+        font: inherit;
+        font-size: 12.5px;
+        padding: 6px 9px;
+        outline: none;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--orca-ring, #71717a);
+      }
+      textarea.mono {
+        font-family: var(--orca-font-mono, ui-monospace, monospace);
+        font-size: 12px;
+        line-height: 1.5;
+        resize: vertical;
+      }
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 4px;
+      }
+      .chip {
+        appearance: none;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.24));
+        background: transparent;
+        color: var(--orca-muted-foreground, #71717a);
+        border-radius: 5px;
+        padding: 2px 7px;
+        font-family: var(--orca-font-mono, ui-monospace, monospace);
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .chip:hover {
+        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
+        color: var(--orca-foreground, #18181b);
+      }
+      .row-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.26));
+        background: var(--orca-secondary, rgba(128, 128, 128, 0.14));
+        color: var(--orca-secondary-foreground, var(--orca-foreground, #18181b));
+        border-radius: 6px;
+        padding: 5px 11px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn:hover:not(:disabled) {
+        opacity: 0.88;
+      }
+      .btn.primary {
+        background: var(--orca-primary, #18181b);
+        color: var(--orca-primary-foreground, #fafafa);
+        border-color: var(--orca-primary, #18181b);
+      }
+      .btn.ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--orca-muted-foreground, #71717a);
+      }
+      .btn.ghost:hover:not(:disabled) {
+        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
+        color: var(--orca-foreground, #18181b);
+      }
+      .btn.danger {
+        background: transparent;
+        color: var(--orca-destructive, #dc2626);
+        border-color: color-mix(in srgb, var(--orca-destructive, #dc2626) 35%, transparent);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--orca-border, rgba(128, 128, 128, 0.15));
+      }
+      .switch-row:first-of-type {
+        border-top: none;
+      }
+      .sandbox-output {
+        margin-top: 10px;
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
+        border-radius: 7px;
+        padding: 10px;
+        background: color-mix(in srgb, var(--orca-muted, #71717a) 7%, transparent);
+        font-family: var(--orca-font-mono, ui-monospace, monospace);
+        font-size: 11.5px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .var-row {
+        display: grid;
+        grid-template-columns: 150px 150px minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: start;
+        padding: 10px 0;
+        border-top: 1px solid var(--orca-border, rgba(128, 128, 128, 0.16));
+      }
+      .var-row:first-child {
+        border-top: none;
+        padding-top: 0;
+      }
+      @media (max-width: 720px) {
+        .var-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .route-card {
+        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .route-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <nav class="subnav">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn" id="nav-templates" aria-selected="true">
+            模板与系统提示词
+          </button>
+          <button type="button" class="tab-btn" id="nav-variables" aria-selected="false">
+            常用变量
+          </button>
+          <button type="button" class="tab-btn" id="nav-routing" aria-selected="false">
+            模型路由与全局设置
+          </button>
+        </div>
+        <div class="toolbar-right">
+          <span class="save-pill" id="save-status">加载中…</span>
+          <button type="button" class="btn ghost" id="reset-btn">恢复默认模板</button>
+          <button type="button" class="btn primary" id="save-btn">保存配置</button>
+        </div>
+      </nav>
+
+      <main class="content">
+        <div class="container">
+          <!-- Tab 1: Templates -->
+          <section id="panel-templates">
+            <div class="split">
+              <div class="card">
+                <div class="list-head">
+                  <span class="list-label">优化模板</span>
+                  <button type="button" class="btn" id="new-template-btn">+ 新建</button>
+                </div>
+                <div class="tpl-list" id="tpl-list"></div>
+              </div>
+
+              <div>
+                <div class="card" id="tpl-editor-card">
+                  <div class="list-head">
+                    <div>
+                      <h2 class="card-title" id="tpl-editor-heading">编辑模板</h2>
+                      <p class="card-desc">修改后保存，聊天输入框的快捷面板与一键优化立即生效。快捷面板按列表顺序分配数字键 1–9。</p>
+                    </div>
+                    <button type="button" class="btn danger hidden" id="delete-tpl-btn">删除模板</button>
+                  </div>
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="tpl-name">模板名称</label>
+                      <input type="text" id="tpl-name" />
+                    </div>
+                    <div class="field">
+                      <label for="tpl-badge">标签徽章</label>
+                      <input type="text" id="tpl-badge" placeholder="例如：默认 / 设计 / 定制" />
+                    </div>
+                    <div class="field">
+                      <label for="tpl-lang">输出语言</label>
+                      <select id="tpl-lang">
+                        <option value="auto">自动跟随草稿语言</option>
+                        <option value="zh">简体中文</option>
+                        <option value="en">English</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="tpl-route">指定模型路由</label>
+                      <select id="tpl-route"></select>
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="tpl-desc">模板说明</label>
+                    <input type="text" id="tpl-desc" />
+                  </div>
+
+                  <div class="field">
+                    <label for="tpl-system">模板 System Prompt</label>
+                    <textarea id="tpl-system" rows="3" class="mono"></textarea>
+                  </div>
+
+                  <div class="field">
+                    <label for="tpl-user">用户提示词拼装模板</label>
+                    <textarea id="tpl-user" rows="5" class="mono"></textarea>
+                    <div class="chip-row" id="var-chips"></div>
+                  </div>
+
+                  <div class="row-actions">
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer">
+                      <input type="checkbox" id="tpl-is-quick" />
+                      设为默认优化模式（点击魔杖按钮 / Mod+Shift+P 直接使用）
+                    </label>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h2 class="card-title">即时试跑沙箱</h2>
+                  <p class="card-desc">无需切换页面即可测试当前选中模板与变量替换后的优化效果。</p>
+                  <div class="field">
+                    <label for="sandbox-input">测试草稿</label>
+                    <textarea
+                      id="sandbox-input"
+                      rows="3"
+                      placeholder="输入口语草稿，例如：帮我看看登录页面为什么点按钮没反应，加个loading和报错提示"
+                    ></textarea>
+                  </div>
+                  <div class="row-actions">
+                    <input
+                      type="text"
+                      id="sandbox-extra"
+                      style="max-width: 360px"
+                      placeholder="可选附加参数（{{extra}}）"
+                    />
+                    <button type="button" class="btn" id="sandbox-run-btn">测试优化效果</button>
+                  </div>
+                  <div class="sandbox-output hidden" id="sandbox-output"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tab 2: Variables -->
+          <section id="panel-variables" class="hidden">
+            <div class="card">
+              <div class="list-head">
+                <div>
+                  <h2 class="card-title">自定义模板变量</h2>
+                  <p class="card-desc">
+                    在模板中通过 <code>{{key}}</code> 或 <code>{{#if key}}...{{/if}}</code> 引用，在即时试跑或模板渲染时自动注入。
+                  </p>
+                </div>
+                <button type="button" class="btn" id="add-var-btn">+ 新增变量</button>
+              </div>
+              <div id="vars-list"></div>
+            </div>
+          </section>
+
+          <!-- Tab 3: Routing & Global Settings -->
+          <section id="panel-routing" class="hidden">
+            <div class="card">
+              <h2 class="card-title">全局优化策略</h2>
+              <p class="card-desc">配置通用 System Prompt、流式预览体验及默认模型路由。</p>
+
+              <div class="field">
+                <label for="global-system-prompt">全局 System Prompt（所有模板共享前置规则）</label>
+                <textarea id="global-system-prompt" rows="5" class="mono"></textarea>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="routing-mode">执行引擎策略</label>
+                  <select id="routing-mode">
+                    <option value="auto">智能路由（已配模型走 LLM，未配置自动用内置引擎）</option>
+                    <option value="llm">仅使用远程/自定义 LLM 路由</option>
+                    <option value="local">仅使用内置结构化引擎（零配置离线）</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="default-route">全局默认路由</label>
+                  <select id="default-route"></select>
+                </div>
+              </div>
+
+              <div class="switch-row">
+                <div>
+                  <div style="font-weight: 500">一键优化流式写入预览</div>
+                  <div class="field-hint">开启后，点击输入框优化图标会逐段流式刷新草稿，途中点击可取消并恢复原文。</div>
+                </div>
+                <input type="checkbox" id="streaming-enabled" />
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div style="font-weight: 500">模型请求失败时自动回退内置引擎</div>
+                  <div class="field-hint">在 smart/auto 模式下若远端超时或鉴权失败，回退本地结构化润色而非中断。</div>
+                </div>
+                <input type="checkbox" id="fallback-enabled" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="list-head">
+                <div>
+                  <h2 class="card-title">模型路由配置</h2>
+                  <p class="card-desc">API Key 使用宿主加密密钥库（orca.secrets）单独存储，不写入明文配置文件。</p>
+                </div>
+                <button type="button" class="btn" id="add-route-btn">+ 新增路由</button>
+              </div>
+              <div id="routes-list"></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      'use strict'
+      ;(function () {
+        var navTemplates = document.getElementById('nav-templates')
+        var navVariables = document.getElementById('nav-variables')
+        var navRouting = document.getElementById('nav-routing')
+        var panelTemplates = document.getElementById('panel-templates')
+        var panelVariables = document.getElementById('panel-variables')
+        var panelRouting = document.getElementById('panel-routing')
+        var saveStatusEl = document.getElementById('save-status')
+        var resetBtn = document.getElementById('reset-btn')
+        var saveBtn = document.getElementById('save-btn')
+
+        var tplListEl = document.getElementById('tpl-list')
+        var newTplBtn = document.getElementById('new-template-btn')
+        var deleteTplBtn = document.getElementById('delete-tpl-btn')
+        var tplName = document.getElementById('tpl-name')
+        var tplBadge = document.getElementById('tpl-badge')
+        var tplLang = document.getElementById('tpl-lang')
+        var tplRoute = document.getElementById('tpl-route')
+        var tplDesc = document.getElementById('tpl-desc')
+        var tplSystem = document.getElementById('tpl-system')
+        var tplUser = document.getElementById('tpl-user')
+        var varChipsEl = document.getElementById('var-chips')
+        var tplIsQuick = document.getElementById('tpl-is-quick')
+
+        var sandboxInput = document.getElementById('sandbox-input')
+        var sandboxExtra = document.getElementById('sandbox-extra')
+        var sandboxRunBtn = document.getElementById('sandbox-run-btn')
+        var sandboxOutput = document.getElementById('sandbox-output')
+
+        var addVarBtn = document.getElementById('add-var-btn')
+        var varsListEl = document.getElementById('vars-list')
+
+        var globalSystemPrompt = document.getElementById('global-system-prompt')
+        var routingMode = document.getElementById('routing-mode')
+        var defaultRoute = document.getElementById('default-route')
+        var streamingEnabled = document.getElementById('streaming-enabled')
+        var fallbackEnabled = document.getElementById('fallback-enabled')
+        var addRouteBtn = document.getElementById('add-route-btn')
+        var routesListEl = document.getElementById('routes-list')
+
+        var state = {
+          config: null,
+          secretStatus: {},
+          pendingSecrets: {},
+          selectedTemplateId: 'concise',
+          dirty: false
+        }
+
+        function setStatus(text, isOk) {
+          saveStatusEl.textContent = text
+          saveStatusEl.className = isOk ? 'save-pill ok' : 'save-pill'
+        }
+
+        function markDirty() {
+          state.dirty = true
+          setStatus('有未保存修改', false)
+        }
+
+        function currentTemplate() {
+          if (!state.config) return null
+          return (
+            state.config.templates.find(function (t) {
+              return t.id === state.selectedTemplateId
+            }) || state.config.templates[0]
+          )
+        }
+
+        function switchTab(name) {
+          var map = {
+            templates: [navTemplates, panelTemplates],
+            variables: [navVariables, panelVariables],
+            routing: [navRouting, panelRouting]
+          }
+          Object.keys(map).forEach(function (key) {
+            var active = key === name
+            map[key][0].setAttribute('aria-selected', active ? 'true' : 'false')
+            map[key][1].classList.toggle('hidden', !active)
+          })
+        }
+
+        function renderRouteSelectOptions(selectEl, includeInherit) {
+          selectEl.innerHTML = ''
+          if (includeInherit) {
+            var opt = document.createElement('option')
+            opt.value = ''
+            opt.textContent = '跟随全局默认路由'
+            selectEl.appendChild(opt)
+          }
+          state.config.routes.forEach(function (route) {
+            var opt = document.createElement('option')
+            opt.value = route.id
+            opt.textContent = route.name + (route.model ? ' (' + route.model + ')' : '')
+            selectEl.appendChild(opt)
+          })
+        }
+
+        function renderTemplateList() {
+          tplListEl.innerHTML = ''
+          state.config.templates.forEach(function (tpl, idx) {
+            var btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'tpl-item'
+            btn.setAttribute('aria-current', tpl.id === state.selectedTemplateId ? 'true' : 'false')
+
+            var top = document.createElement('div')
+            top.className = 'tpl-item-top'
+            var nameSpan = document.createElement('span')
+            nameSpan.textContent = tpl.name
+            top.appendChild(nameSpan)
+
+            var meta = document.createElement('span')
+            meta.className = 'tpl-item-meta'
+            if (tpl.id === state.config.quickTemplateId) {
+              var b = document.createElement('span')
+              b.className = 'badge accent'
+              b.textContent = '默认'
+              meta.appendChild(b)
+            } else if (tpl.badge) {
+              var b2 = document.createElement('span')
+              b2.className = 'badge'
+              b2.textContent = tpl.badge
+              meta.appendChild(b2)
+            }
+            if (idx < 9) {
+              var kbd = document.createElement('kbd')
+              kbd.className = 'kbd-hint'
+              kbd.textContent = String(idx + 1)
+              kbd.title = '快捷面板数字键 ' + (idx + 1)
+              meta.appendChild(kbd)
+            }
+            if (meta.childElementCount > 0) top.appendChild(meta)
+            var sub = document.createElement('div')
+            sub.className = 'tpl-item-sub'
+            sub.textContent = tpl.description || tpl.id
+
+            btn.appendChild(top)
+            btn.appendChild(sub)
+            btn.addEventListener('click', function () {
+              state.selectedTemplateId = tpl.id
+              renderTemplateEditor()
+              renderTemplateList()
+            })
+            tplListEl.appendChild(btn)
+          })
+        }
+
+        function renderVarChips() {
+          varChipsEl.innerHTML = ''
+          var builtIns = ['draft', 'selectedText', 'extra', 'agent']
+          var allKeys = builtIns.concat(
+            state.config.variables.map(function (v) {
+              return v.key
+            })
+          )
+          allKeys.forEach(function (key) {
+            var chip = document.createElement('button')
+            chip.type = 'button'
+            chip.className = 'chip'
+            chip.textContent = '{{' + key + '}}'
+            chip.addEventListener('click', function () {
+              var token = '{{' + key + '}}'
+              var start = tplUser.selectionStart || tplUser.value.length
+              var end = tplUser.selectionEnd || start
+              tplUser.value = tplUser.value.slice(0, start) + token + tplUser.value.slice(end)
+              var tpl = currentTemplate()
+              if (tpl) tpl.userPromptTemplate = tplUser.value
+              markDirty()
+              tplUser.focus()
+            })
+            varChipsEl.appendChild(chip)
+          })
+        }
+
+        function renderTemplateEditor() {
+          var tpl = currentTemplate()
+          if (!tpl) return
+          renderRouteSelectOptions(tplRoute, true)
+          tplName.value = tpl.name || ''
+          tplBadge.value = tpl.badge || ''
+          tplLang.value = tpl.outputLanguage || 'auto'
+          tplRoute.value = tpl.routeId || ''
+          tplDesc.value = tpl.description || ''
+          tplSystem.value = tpl.systemPrompt || ''
+          tplUser.value = tpl.userPromptTemplate || ''
+          tplIsQuick.checked = state.config.quickTemplateId === tpl.id
+          deleteTplBtn.classList.toggle('hidden', state.config.templates.length <= 1 || tpl.builtin)
+          renderVarChips()
+        }
+
+        function renderVariablesPanel() {
+          varsListEl.innerHTML = ''
+          if (state.config.variables.length === 0) {
+            varsListEl.innerHTML = '<div style="color:var(--orca-muted-foreground);font-size:12px">暂无自定义变量</div>'
+            return
+          }
+          state.config.variables.forEach(function (v, idx) {
+            var row = document.createElement('div')
+            row.className = 'var-row'
+
+            var keyInput = document.createElement('input')
+            keyInput.type = 'text'
+            keyInput.placeholder = 'key'
+            keyInput.value = v.key
+            keyInput.addEventListener('input', function () {
+              v.key = keyInput.value.replace(/[^a-zA-Z0-9_]/g, '_')
+              markDirty()
+            })
+
+            var labelInput = document.createElement('input')
+            labelInput.type = 'text'
+            labelInput.placeholder = '显示名称'
+            labelInput.value = v.label
+            labelInput.addEventListener('input', function () {
+              v.label = labelInput.value
+              markDirty()
+            })
+
+            var defInput = document.createElement('input')
+            defInput.type = 'text'
+            defInput.placeholder = '默认值（留空则仅在手动传入时注入）'
+            defInput.value = v.defaultValue || ''
+            defInput.addEventListener('input', function () {
+              v.defaultValue = defInput.value
+              markDirty()
+            })
+
+            var delBtn = document.createElement('button')
+            delBtn.type = 'button'
+            delBtn.className = 'btn danger'
+            delBtn.textContent = '移除'
+            delBtn.addEventListener('click', function () {
+              state.config.variables.splice(idx, 1)
+              markDirty()
+              renderVariablesPanel()
+              renderVarChips()
+            })
+
+            row.appendChild(keyInput)
+            row.appendChild(labelInput)
+            row.appendChild(defInput)
+            row.appendChild(delBtn)
+            varsListEl.appendChild(row)
+          })
+        }
+
+        function renderRoutingPanel() {
+          globalSystemPrompt.value = state.config.globalSystemPrompt || ''
+          routingMode.value = state.config.routingMode || 'auto'
+          renderRouteSelectOptions(defaultRoute, false)
+          defaultRoute.value = state.config.defaultRouteId
+          streamingEnabled.checked = state.config.streamingEnabled !== false
+          fallbackEnabled.checked = state.config.fallbackToLocalOnError !== false
+
+          routesListEl.innerHTML = ''
+          state.config.routes.forEach(function (route, idx) {
+            var card = document.createElement('div')
+            card.className = 'route-card'
+
+            var head = document.createElement('div')
+            head.className = 'route-head'
+            var title = document.createElement('strong')
+            title.textContent = route.name
+            var right = document.createElement('div')
+            right.style.display = 'flex'
+            right.style.gap = '6px'
+
+            if (route.provider !== 'local') {
+              var testBtn = document.createElement('button')
+              testBtn.type = 'button'
+              testBtn.className = 'btn'
+              testBtn.textContent = '测试连通性'
+              testBtn.addEventListener('click', async function () {
+                testBtn.disabled = true
+                testBtn.textContent = '测试中…'
+                try {
+                  var res = await orca.plugin.request('optimizer.testRoute', {
+                    routeId: route.id,
+                    provider: route.provider,
+                    baseUrl: route.baseUrl,
+                    model: route.model,
+                    apiKey: state.pendingSecrets[route.id] || undefined
+                  })
+                  setStatus(res.message + ' (' + res.latencyMs + 'ms)', res.ok)
+                } catch (err) {
+                  setStatus((err && err.message) || String(err), false)
+                } finally {
+                  testBtn.disabled = false
+                  testBtn.textContent = '测试连通性'
+                }
+              })
+              right.appendChild(testBtn)
+
+              var removeBtn = document.createElement('button')
+              removeBtn.type = 'button'
+              removeBtn.className = 'btn danger'
+              removeBtn.textContent = '删除'
+              removeBtn.addEventListener('click', function () {
+                state.config.routes.splice(idx, 1)
+                if (state.config.defaultRouteId === route.id) {
+                  state.config.defaultRouteId = state.config.routes[0].id
+                }
+                markDirty()
+                renderRoutingPanel()
+                renderTemplateEditor()
+              })
+              right.appendChild(removeBtn)
+            } else {
+              var pill = document.createElement('span')
+              pill.className = 'badge accent'
+              pill.textContent = '内置'
+              right.appendChild(pill)
+            }
+
+            head.appendChild(title)
+            head.appendChild(right)
+            card.appendChild(head)
+
+            if (route.provider === 'local') {
+              var hint = document.createElement('div')
+              hint.className = 'field-hint'
+              hint.textContent = '纯本地规则与模板结构化引擎，零延时、无需 API Key，断网可用。'
+              card.appendChild(hint)
+              routesListEl.appendChild(card)
+              return
+            }
+
+            var grid = document.createElement('div')
+            grid.className = 'form-grid'
+
+            function makeField(labelText, inputEl) {
+              var wrap = document.createElement('div')
+              wrap.className = 'field'
+              var lb = document.createElement('label')
+              lb.textContent = labelText
+              wrap.appendChild(lb)
+              wrap.appendChild(inputEl)
+              return wrap
+            }
+
+            var nameIn = document.createElement('input')
+            nameIn.type = 'text'
+            nameIn.value = route.name
+            nameIn.addEventListener('input', function () {
+              route.name = nameIn.value
+              title.textContent = route.name || route.id
+              markDirty()
+            })
+
+            var protoIn = document.createElement('select')
+            protoIn.innerHTML =
+              '<option value="openai-completions">OpenAI Chat Completions</option><option value="anthropic-messages">Anthropic Messages</option>'
+            protoIn.value = route.provider
+            protoIn.addEventListener('change', function () {
+              route.provider = protoIn.value
+              markDirty()
+            })
+
+            var baseIn = document.createElement('input')
+            baseIn.type = 'text'
+            baseIn.value = route.baseUrl
+            baseIn.addEventListener('input', function () {
+              route.baseUrl = baseIn.value.trim()
+              markDirty()
+            })
+
+            var modelIn = document.createElement('input')
+            modelIn.type = 'text'
+            modelIn.value = route.model
+            modelIn.addEventListener('input', function () {
+              route.model = modelIn.value.trim()
+              markDirty()
+            })
+
+            var keyIn = document.createElement('input')
+            keyIn.type = 'password'
+            var sec = state.secretStatus[route.id]
+            keyIn.placeholder =
+              sec && sec.configured ? '已加密保存（' + sec.preview + '），留空保持不变' : '输入 API Key（加密存入系统密钥库）'
+            keyIn.value = state.pendingSecrets[route.id] || ''
+            keyIn.addEventListener('input', function () {
+              state.pendingSecrets[route.id] = keyIn.value
+              markDirty()
+            })
+
+            var timeoutIn = document.createElement('input')
+            timeoutIn.type = 'number'
+            timeoutIn.value = String(route.timeoutMs || 25000)
+            timeoutIn.addEventListener('input', function () {
+              route.timeoutMs = Number(timeoutIn.value) || 25000
+              markDirty()
+            })
+
+            grid.appendChild(makeField('路由名称', nameIn))
+            grid.appendChild(makeField('接口协议', protoIn))
+            grid.appendChild(makeField('Base URL', baseIn))
+            grid.appendChild(makeField('模型 ID', modelIn))
+            grid.appendChild(makeField('API Key', keyIn))
+            grid.appendChild(makeField('超时时间 (ms)', timeoutIn))
+            card.appendChild(grid)
+            routesListEl.appendChild(card)
+          })
+        }
+
+        function renderAll() {
+          renderTemplateList()
+          renderTemplateEditor()
+          renderVariablesPanel()
+          renderRoutingPanel()
+        }
+
+        navTemplates.addEventListener('click', function () { switchTab('templates') })
+        navVariables.addEventListener('click', function () { switchTab('variables') })
+        navRouting.addEventListener('click', function () { switchTab('routing') })
+
+        ;[
+          [tplName, 'name'],
+          [tplBadge, 'badge'],
+          [tplDesc, 'description'],
+          [tplSystem, 'systemPrompt'],
+          [tplUser, 'userPromptTemplate']
+        ].forEach(function (pair) {
+          pair[0].addEventListener('input', function () {
+            var tpl = currentTemplate()
+            if (!tpl) return
+            tpl[pair[1]] = pair[0].value
+            markDirty()
+            if (pair[1] === 'name' || pair[1] === 'badge' || pair[1] === 'description') {
+              renderTemplateList()
+            }
+          })
+        })
+
+        tplLang.addEventListener('change', function () {
+          var tpl = currentTemplate()
+          if (tpl) tpl.outputLanguage = tplLang.value
+          markDirty()
+        })
+        tplRoute.addEventListener('change', function () {
+          var tpl = currentTemplate()
+          if (tpl) tpl.routeId = tplRoute.value
+          markDirty()
+        })
+        tplIsQuick.addEventListener('change', function () {
+          var tpl = currentTemplate()
+          if (tpl && tplIsQuick.checked) {
+            state.config.quickTemplateId = tpl.id
+            markDirty()
+            renderTemplateList()
+          } else if (tpl) {
+            tplIsQuick.checked = true
+          }
+        })
+
+        newTplBtn.addEventListener('click', function () {
+          var id = 'custom-' + Date.now().toString(36)
+          state.config.templates.push({
+            id: id,
+            name: '新模板',
+            badge: '自定义',
+            description: '自定义提示词结构化规则',
+            outputLanguage: 'auto',
+            routeId: '',
+            systemPrompt: 'Rewrite the draft clearly with explicit deliverables and constraints.',
+            userPromptTemplate: '{{#if extra}}补充要求：{{extra}}\n{{/if}}原始草稿：\n{{draft}}',
+            builtin: false
+          })
+          state.selectedTemplateId = id
+          markDirty()
+          renderTemplateList()
+          renderTemplateEditor()
+        })
+
+        deleteTplBtn.addEventListener('click', function () {
+          if (state.config.templates.length <= 1) return
+          var idx = state.config.templates.findIndex(function (t) {
+            return t.id === state.selectedTemplateId
+          })
+          if (idx === -1) return
+          state.config.templates.splice(idx, 1)
+          state.selectedTemplateId = state.config.templates[0].id
+          if (state.config.quickTemplateId === state.selectedTemplateId || !state.config.templates.some(function (t) { return t.id === state.config.quickTemplateId })) {
+            state.config.quickTemplateId = state.config.templates[0].id
+          }
+          markDirty()
+          renderTemplateList()
+          renderTemplateEditor()
+        })
+
+        addVarBtn.addEventListener('click', function () {
+          state.config.variables.push({
+            key: 'custom_var_' + (state.config.variables.length + 1),
+            label: '新变量',
+            defaultValue: '',
+            description: ''
+          })
+          markDirty()
+          renderVariablesPanel()
+          renderVarChips()
+        })
+
+        addRouteBtn.addEventListener('click', function () {
+          var id = 'custom-route-' + Date.now().toString(36)
+          state.config.routes.push({
+            id: id,
+            name: '自定义路由',
+            provider: 'openai-completions',
+            baseUrl: 'https://api.openai.com/v1',
+            model: 'gpt-4o-mini',
+            timeoutMs: 25000,
+            enabled: true
+          })
+          markDirty()
+          renderRoutingPanel()
+          renderTemplateEditor()
+        })
+
+        globalSystemPrompt.addEventListener('input', function () {
+          state.config.globalSystemPrompt = globalSystemPrompt.value
+          markDirty()
+        })
+        routingMode.addEventListener('change', function () {
+          state.config.routingMode = routingMode.value
+          markDirty()
+        })
+        defaultRoute.addEventListener('change', function () {
+          state.config.defaultRouteId = defaultRoute.value
+          markDirty()
+        })
+        streamingEnabled.addEventListener('change', function () {
+          state.config.streamingEnabled = streamingEnabled.checked
+          markDirty()
+        })
+        fallbackEnabled.addEventListener('change', function () {
+          state.config.fallbackToLocalOnError = fallbackEnabled.checked
+          markDirty()
+        })
+
+        saveBtn.addEventListener('click', async function () {
+          saveBtn.disabled = true
+          setStatus('保存中…', false)
+          try {
+            var secretUpdates = {}
+            Object.keys(state.pendingSecrets).forEach(function (routeId) {
+              var val = state.pendingSecrets[routeId]
+              if (typeof val === 'string' && val.trim()) {
+                secretUpdates[routeId] = val.trim()
+              }
+            })
+            var res = await orca.plugin.request('optimizer.saveConfig', {
+              config: state.config,
+              secretUpdates: secretUpdates
+            })
+            state.config = res.config
+            state.secretStatus = res.secretStatus || {}
+            state.pendingSecrets = {}
+            state.dirty = false
+            setStatus('已保存并生效', true)
+            renderAll()
+          } catch (err) {
+            setStatus('保存失败：' + ((err && err.message) || String(err)), false)
+          } finally {
+            saveBtn.disabled = false
+          }
+        })
+
+        resetBtn.addEventListener('click', async function () {
+          resetBtn.disabled = true
+          try {
+            var res = await orca.plugin.request('optimizer.resetDefaults')
+            state.config = res.config
+            state.secretStatus = res.secretStatus || {}
+            state.selectedTemplateId = state.config.templates[0].id
+            state.dirty = false
+            setStatus('已恢复默认模板', true)
+            renderAll()
+          } catch (err) {
+            setStatus('重置失败：' + ((err && err.message) || String(err)), false)
+          } finally {
+            resetBtn.disabled = false
+          }
+        })
+
+        sandboxRunBtn.addEventListener('click', async function () {
+          var sample = sandboxInput.value.trim() || '帮我排查一下为什么表单提交后列表没有刷新'
+          sandboxRunBtn.disabled = true
+          sandboxOutput.classList.remove('hidden')
+          sandboxOutput.textContent = '正在生成…'
+          try {
+            if (state.dirty) {
+              await saveBtn.click()
+            }
+            var res = await orca.plugin.request('optimizer.preview', {
+              templateId: state.selectedTemplateId,
+              draft: sample,
+              extraInstruction: sandboxExtra.value
+            })
+            sandboxOutput.textContent =
+              '[' + (res.modelUsed || res.routeName) + ' · ' + res.durationMs + 'ms]\n\n' + res.optimizedText
+          } catch (err) {
+            sandboxOutput.textContent = '试跑失败：' + ((err && err.message) || String(err))
+          } finally {
+            sandboxRunBtn.disabled = false
+          }
+        })
+
+        async function bootstrap() {
+          try {
+            var res = await orca.plugin.request('optimizer.getState')
+            state.config = res.config
+            state.secretStatus = res.secretStatus || {}
+            state.selectedTemplateId = state.config.templates[0].id
+            setStatus('已同步', true)
+            renderAll()
+          } catch (err) {
+            setStatus('加载失败：' + ((err && err.message) || String(err)), false)
+          }
+        }
+
+        void bootstrap()
+      })()
+    </script>
+  </body>
+</html>

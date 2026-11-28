@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>选择优化模式</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fallback-fg: #18181b;
+        --fallback-bg: #ffffff;
+        --fallback-border: rgba(128, 128, 128, 0.22);
+        --fallback-muted: #71717a;
+        --fallback-muted-bg: rgba(128, 128, 128, 0.1);
+        --fallback-accent: rgba(128, 128, 128, 0.12);
+        --fallback-primary: #18181b;
+        --fallback-primary-fg: #fafafa;
+        --fallback-secondary: rgba(128, 128, 128, 0.14);
+        --fallback-destructive: #dc2626;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fallback-fg: #f4f4f5;
+          --fallback-bg: #18181b;
+          --fallback-border: rgba(255, 255, 255, 0.14);
+          --fallback-muted: #a1a1aa;
+          --fallback-muted-bg: rgba(255, 255, 255, 0.08);
+          --fallback-accent: rgba(255, 255, 255, 0.09);
+          --fallback-primary: #f4f4f5;
+          --fallback-primary-fg: #18181b;
+          --fallback-secondary: rgba(255, 255, 255, 0.12);
+          --fallback-destructive: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
+        background: var(--orca-popover, var(--orca-background, var(--fallback-bg)));
+        -webkit-font-smoothing: antialiased;
+      }
+      .shell {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+      }
+      .mode-list {
+        flex: 1;
+        min-height: 0;
+        max-height: 344px;
+        overflow-y: auto;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .mode-item {
+        appearance: none;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 0.1s ease, border-color 0.1s ease;
+      }
+      .mode-item:hover:not(:disabled),
+      .mode-item[aria-selected='true']:not(:disabled) {
+        background: var(--orca-accent, var(--fallback-accent));
+      }
+      .mode-item[aria-selected='true']:not(:disabled) {
+        border-color: var(--orca-border, var(--fallback-border));
+      }
+      .mode-item:focus-visible {
+        outline: 1.5px solid var(--orca-ring, var(--fallback-muted));
+        outline-offset: -1.5px;
+      }
+      .mode-item:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+      .mode-item.is-applying {
+        opacity: 1;
+        background: var(--orca-accent, var(--fallback-accent));
+        border-color: var(--orca-border, var(--fallback-border));
+      }
+      .mode-main {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .mode-title-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+      }
+      .mode-name {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .default-badge {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 0 5px;
+        height: 15px;
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1;
+        background: color-mix(in srgb, var(--orca-primary, var(--fallback-primary)) 13%, transparent);
+        color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
+      }
+      .mode-desc {
+        font-size: 11px;
+        line-height: 1.35;
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mode-right {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        border-radius: 4px;
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        background: var(--orca-muted, var(--fallback-muted-bg));
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+        font-family: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .row-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .row-status.loading {
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+      }
+      .row-status.done {
+        color: #16a34a;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .spinner {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 1.5px solid var(--orca-border, var(--fallback-border));
+        border-top-color: var(--orca-foreground, var(--fallback-fg));
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .empty-state {
+        padding: 20px 10px;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+      }
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border-top: 1px solid var(--orca-border, var(--fallback-border));
+        flex-shrink: 0;
+      }
+      .footer-status {
+        min-width: 0;
+        flex: 1;
+        font-size: 11px;
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .footer-status.is-error {
+        color: var(--orca-destructive, var(--fallback-destructive));
+      }
+      .footer-status.is-success {
+        color: #16a34a;
+      }
+      .btn-ghost {
+        flex-shrink: 0;
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+        border-radius: 5px;
+        padding: 3px 7px;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn-ghost:hover {
+        background: var(--orca-accent, var(--fallback-accent));
+        color: var(--orca-popover-foreground, var(--orca-foreground, var(--fallback-fg)));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="mode-list" id="mode-list" role="listbox" aria-label="优化模式">
+        <div class="empty-state">加载中…</div>
+      </div>
+
+      <div class="footer">
+        <span class="footer-status" id="footer-status">读取中…</span>
+        <button type="button" class="btn-ghost" id="open-page" title="打开详细设置与模型路由">
+          详细设置
+        </button>
+      </div>
+    </div>
+
+    <script>
+      'use strict'
+      ;(function () {
+        var modeListEl = document.getElementById('mode-list')
+        var footerStatusEl = document.getElementById('footer-status')
+        var openPageBtn = document.getElementById('open-page')
+
+        var state = {
+          config: null,
+          draftInfo: {
+            text: '',
+            selectionStart: 0,
+            selectionEnd: 0,
+            selectedText: '',
+            agent: null,
+            workspaceId: null
+          },
+          highlightedId: null,
+          applying: false,
+          applyingId: null,
+          appliedId: null,
+          appliedDraftText: null,
+          appliedSelectedText: null,
+          error: null,
+          ready: false
+        }
+        var lastRefreshAt = 0
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+        }
+
+        function hasPartialSelection() {
+          var sel = state.draftInfo.selectedText || ''
+          var full = state.draftInfo.text || ''
+          return sel.trim().length > 0 && sel.length < full.length
+        }
+
+        function sourceDraftText() {
+          return hasPartialSelection() ? state.draftInfo.selectedText : state.draftInfo.text
+        }
+
+        function hasDraft() {
+          return String(sourceDraftText() || '').trim().length > 0
+        }
+
+        function resolveInitialHighlight() {
+          var templates = (state.config && state.config.templates) || []
+          if (templates.length === 0) return null
+          var quickId = state.config.quickTemplateId
+          if (templates.some(function (t) { return t.id === quickId })) {
+            return quickId
+          }
+          return templates[0].id
+        }
+
+        function renderFooter() {
+          footerStatusEl.className = 'footer-status'
+          footerStatusEl.removeAttribute('title')
+
+          if (!state.ready && !state.error) {
+            footerStatusEl.textContent = '读取中…'
+            return
+          }
+          if (state.error) {
+            footerStatusEl.className = 'footer-status is-error'
+            footerStatusEl.textContent = state.error
+            footerStatusEl.title = state.error
+            return
+          }
+          if (state.applying) {
+            footerStatusEl.textContent = '正在应用优化…'
+            return
+          }
+          if (!hasDraft()) {
+            footerStatusEl.textContent = '请先在输入框输入内容'
+            return
+          }
+          if (state.appliedId) {
+            footerStatusEl.className = 'footer-status is-success'
+            footerStatusEl.textContent = '已应用，可按 Esc 关闭'
+            return
+          }
+          footerStatusEl.textContent = '点击或按 1-9 一键应用'
+        }
+
+        function renderList() {
+          if (!state.config || !Array.isArray(state.config.templates) || state.config.templates.length === 0) {
+            var emptyText
+            if (state.error) {
+              emptyText = '加载失败'
+            } else if (state.ready) {
+              emptyText = '暂无可用优化模式'
+            } else {
+              emptyText = '加载中…'
+            }
+            modeListEl.innerHTML =
+              '<div class="empty-state">' + escapeHtml(emptyText) + '</div>'
+            renderFooter()
+            return
+          }
+
+          var draftReady = hasDraft()
+          var templates = state.config.templates
+          if (!templates.some(function (t) { return t.id === state.highlightedId })) {
+            state.highlightedId = resolveInitialHighlight()
+          }
+          var wasFocusedInList = Boolean(
+            document.activeElement && modeListEl.contains(document.activeElement)
+          )
+          var html = ''
+
+          templates.forEach(function (tpl, idx) {
+            var isDefault = tpl.id === state.config.quickTemplateId
+            var isHighlighted = tpl.id === state.highlightedId
+            var isApplying = state.applying && state.applyingId === tpl.id
+            var isDone = !state.applying && state.appliedId === tpl.id
+            var disabled = !draftReady || state.applying
+            var kbdLabel = idx < 9 ? String(idx + 1) : ''
+
+            var itemClass = 'mode-item' + (isApplying ? ' is-applying' : '')
+            html +=
+              '<button type="button" class="' +
+              itemClass +
+              '" role="option" data-template-id="' +
+              escapeHtml(tpl.id) +
+              '" aria-selected="' +
+              (isHighlighted ? 'true' : 'false') +
+              '" tabindex="' +
+              (isHighlighted ? '0' : '-1') +
+              '"' +
+              (disabled ? ' disabled' : '') +
+              '>'
+
+            html += '<span class="mode-main">'
+            html += '<span class="mode-title-row">'
+            html += '<span class="mode-name">' + escapeHtml(tpl.name || tpl.id) + '</span>'
+            if (isDefault) {
+              html += '<span class="default-badge">默认</span>'
+            }
+            html += '</span>'
+            if (tpl.description) {
+              html += '<span class="mode-desc">' + escapeHtml(tpl.description) + '</span>'
+            }
+            html += '</span>'
+
+            html += '<span class="mode-right">'
+            if (isApplying) {
+              html +=
+                '<span class="row-status loading"><span class="spinner" aria-hidden="true"></span><span>优化中…</span></span>'
+            } else {
+              if (isDone) {
+                html += '<span class="row-status done" aria-label="已应用">✓</span>'
+              }
+              if (kbdLabel) {
+                html += '<kbd class="kbd">' + escapeHtml(kbdLabel) + '</kbd>'
+              }
+            }
+            html += '</span>'
+            html += '</button>'
+          })
+
+          modeListEl.innerHTML = html
+
+          function syncHighlightDom(id) {
+            state.highlightedId = id
+            items.forEach(function (other) {
+              var selected = other.getAttribute('data-template-id') === id
+              other.setAttribute('aria-selected', selected ? 'true' : 'false')
+              other.setAttribute('tabindex', selected ? '0' : '-1')
+            })
+          }
+
+          var items = modeListEl.querySelectorAll('.mode-item')
+          items.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              var id = btn.getAttribute('data-template-id')
+              if (!id || state.applying || !hasDraft()) return
+              state.highlightedId = id
+              void applyTemplate(id)
+            })
+            btn.addEventListener('mouseenter', function () {
+              if (state.applying) return
+              var id = btn.getAttribute('data-template-id')
+              if (id && state.highlightedId !== id) {
+                syncHighlightDom(id)
+              }
+            })
+            btn.addEventListener('focus', function () {
+              if (state.applying) return
+              var id = btn.getAttribute('data-template-id')
+              if (id && state.highlightedId !== id) {
+                syncHighlightDom(id)
+              }
+            })
+          })
+
+          if (wasFocusedInList) {
+            var focusedEl = modeListEl.querySelector('[aria-selected="true"]')
+            if (focusedEl && !focusedEl.disabled && typeof focusedEl.focus === 'function') {
+              focusedEl.focus({ preventScroll: true })
+            }
+          }
+
+          renderFooter()
+        }
+
+        function moveHighlight(delta) {
+          var templates = (state.config && state.config.templates) || []
+          if (templates.length === 0 || state.applying) return
+          var curIdx = templates.findIndex(function (t) {
+            return t.id === state.highlightedId
+          })
+          if (curIdx === -1) curIdx = 0
+          var nextIdx = (curIdx + delta + templates.length) % templates.length
+          state.highlightedId = templates[nextIdx].id
+          renderList()
+          var activeEl = modeListEl.querySelector('[aria-selected="true"]')
+          if (activeEl) {
+            if (typeof activeEl.scrollIntoView === 'function') {
+              activeEl.scrollIntoView({ block: 'nearest' })
+            }
+            if (!activeEl.disabled && typeof activeEl.focus === 'function') {
+              activeEl.focus({ preventScroll: true })
+            }
+          }
+        }
+
+        async function applyTemplate(templateId) {
+          if (!state.config || state.applying || !hasDraft()) return
+          state.applying = true
+          state.applyingId = templateId
+          state.appliedId = null
+          state.appliedDraftText = null
+          state.appliedSelectedText = null
+          state.error = null
+          renderList()
+
+          try {
+            var result = await orca.plugin.request('optimizer.preview', {
+              templateId: templateId,
+              draft: sourceDraftText(),
+              selectedText: state.draftInfo.selectedText,
+              agent: state.draftInfo.agent,
+              workspaceId: state.draftInfo.workspaceId,
+              extraInstruction: '',
+              variableOverrides: {}
+            })
+            var nextText =
+              result && typeof result.optimizedText === 'string' ? result.optimizedText : ''
+            if (!nextText.trim()) {
+              throw new Error('未生成有效优化结果')
+            }
+            await orca.composer.replaceDraft({
+              text: nextText,
+              target: hasPartialSelection() ? 'selection' : 'all',
+              selection: 'end',
+              recordUndo: true
+            })
+            state.applying = false
+            state.applyingId = null
+            state.appliedId = templateId
+            state.error = null
+            try {
+              state.draftInfo = (await orca.composer.getDraft()) || state.draftInfo
+            } catch {
+              // 保持旧快照，允许继续操作
+            }
+            state.appliedDraftText = state.draftInfo.text || ''
+            state.appliedSelectedText = state.draftInfo.selectedText || ''
+            lastRefreshAt = Date.now()
+            renderList()
+          } catch (err) {
+            state.applying = false
+            state.applyingId = null
+            state.error = (err && err.message) || String(err)
+            renderList()
+          }
+        }
+
+        openPageBtn.addEventListener('click', function () {
+          void orca.navigation.openPage('optimizer-settings')
+        })
+
+        window.addEventListener('keydown', function (e) {
+          if (!state.config || state.applying) return
+          if (e.metaKey || e.ctrlKey || e.altKey) return
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            moveHighlight(1)
+            return
+          }
+          if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            moveHighlight(-1)
+            return
+          }
+          if (e.key === 'Enter') {
+            var active = document.activeElement
+            var inList = Boolean(active && modeListEl.contains(active))
+            if (active === openPageBtn || (!inList && active !== document.body)) return
+            if (!hasDraft() || !state.highlightedId) return
+            e.preventDefault()
+            void applyTemplate(state.highlightedId)
+            return
+          }
+          if (e.key >= '1' && e.key <= '9') {
+            var idx = Number(e.key) - 1
+            var tpl = state.config.templates[idx]
+            if (!tpl || !hasDraft()) return
+            e.preventDefault()
+            state.highlightedId = tpl.id
+            void applyTemplate(tpl.id)
+          }
+        })
+
+        orca.plugin.on('optimizer.configChanged', function (payload) {
+          if (payload && payload.config) {
+            state.config = payload.config
+            if (
+              !state.config.templates.some(function (t) {
+                return t.id === state.highlightedId
+              })
+            ) {
+              state.highlightedId = resolveInitialHighlight()
+            }
+            renderList()
+          }
+        })
+
+        async function bootstrap() {
+          try {
+            var res = await Promise.all([
+              orca.composer.getDraft(),
+              orca.plugin.request('optimizer.getState')
+            ])
+            state.draftInfo = res[0] || state.draftInfo
+            state.config = res[1] && res[1].config
+            state.ready = true
+            if (state.config) {
+              state.highlightedId = resolveInitialHighlight()
+            }
+            renderList()
+          } catch (err) {
+            state.ready = true
+            state.error = (err && err.message) || String(err)
+            renderList()
+          }
+        }
+
+        async function refreshDraft() {
+          if (!state.ready || state.applying) return
+          var now = Date.now()
+          if (now - lastRefreshAt < 250) return
+          lastRefreshAt = now
+          try {
+            var nextDraft = await orca.composer.getDraft()
+            if (nextDraft) {
+              var draftChanged =
+                state.appliedId !== null &&
+                ((nextDraft.text || '') !== (state.appliedDraftText || '') ||
+                  (nextDraft.selectedText || '') !== (state.appliedSelectedText || ''))
+              state.draftInfo = nextDraft
+              if (draftChanged) {
+                state.appliedId = null
+                state.appliedDraftText = null
+                state.appliedSelectedText = null
+              }
+              renderList()
+            }
+          } catch {
+            // 忽略瞬时读取失败，保留当前快照
+          }
+        }
+
+        window.addEventListener('focus', function () {
+          void refreshDraft()
+        })
+
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            void refreshDraft()
+          }
+        })
+
+        void bootstrap()
+      })()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "@pmstudio/prompt-optimizer",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Standalone Orca / PMStudio Prompt Optimizer plugin",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-plugin.mjs",
+    "test": "vitest run --maxWorkers=2",
+    "check": "pnpm run validate && pnpm run test"
+  },
+  "devDependencies": {
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

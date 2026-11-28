@@ -1,0 +1,76 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "prompt-optimizer",
+  "publisher": "lklbescooperation",
+  "name": "Prompt Optimizer",
+  "version": "1.1.0",
+  "description": "In-place prompt refinement with streaming preview, quick mode picker popover, custom system prompts, reusable variables, and model routing.",
+  "license": "MIT",
+  "repository": "https://github.com/lklBESCooperation/PromptOptimizer",
+  "homepage": "https://github.com/lklBESCooperation/PromptOptimizer",
+  "author": {
+    "name": "lklBESCooperation",
+    "url": "https://github.com/lklBESCooperation"
+  },
+  "engines": {
+    "orca": ">=1.4.274"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "composerActions": [
+      {
+        "id": "quick-optimize",
+        "title": "一键优化提示词",
+        "tooltip": "使用默认模式一键优化",
+        "icon": "wand-sparkles",
+        "mode": "command",
+        "placement": "right",
+        "when": "has-draft",
+        "shortcut": "Mod+Shift+P"
+      },
+      {
+        "id": "template-optimize",
+        "title": "选择优化模式",
+        "tooltip": "选择优化模式并一键应用",
+        "icon": "sparkles",
+        "mode": "popover",
+        "entry": "ui/popover.html",
+        "ui": "html",
+        "popoverSize": "sm",
+        "placement": "right",
+        "when": "always"
+      }
+    ],
+    "pages": [
+      {
+        "id": "optimizer-settings",
+        "title": "Prompt Optimizer",
+        "icon": "wand-sparkles",
+        "entry": "ui/page.html",
+        "ui": "html",
+        "sidebar": {
+          "placement": "primary",
+          "order": 110
+        },
+        "layout": "full-page"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "composer:prompt"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ]
+}
