@@ -30,6 +30,8 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
     for (const html of [popoverHtml, pageHtml]) {
       expect(html).toContain(':root.dark')
       expect(html).toContain(':root:not(.light)')
+      expect(html).toContain('light-dark(')
+      expect(html.match(/--fallback-fg:/g)?.length ?? 0).toBe(1)
       expect(html).toContain('--fallback-success')
       expect(html).not.toContain('#16a34a')
       expect(html).toContain('--orca-radius')
