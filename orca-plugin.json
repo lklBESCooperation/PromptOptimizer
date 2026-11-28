@@ -5,7 +5,7 @@
   "id": "prompt-optimizer",
   "publisher": "lklbescooperation",
   "name": "Prompt Optimizer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "In-place prompt refinement with streaming preview, quick mode picker popover, custom system prompts, reusable variables, and model routing.",
   "license": "MIT",
   "repository": "https://github.com/lklBESCooperation/PromptOptimizer",
