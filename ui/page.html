@@ -5,7 +5,54 @@
     <title>Prompt Optimizer</title>
     <style>
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
+        --fallback-fg: #18181b;
+        --fallback-bg: #ffffff;
+        --fallback-card: transparent;
+        --fallback-border: rgba(128, 128, 128, 0.22);
+        --fallback-muted: #71717a;
+        --fallback-muted-bg: rgba(128, 128, 128, 0.1);
+        --fallback-accent: rgba(128, 128, 128, 0.12);
+        --fallback-secondary: rgba(128, 128, 128, 0.14);
+        --fallback-primary: #18181b;
+        --fallback-primary-fg: #fafafa;
+        --fallback-destructive: #dc2626;
+        --fallback-ring: #71717a;
+        --fallback-success: #15803d;
+      }
+      :root.dark {
+        color-scheme: dark;
+        --fallback-fg: #f4f4f5;
+        --fallback-bg: #18181b;
+        --fallback-card: rgba(255, 255, 255, 0.02);
+        --fallback-border: rgba(255, 255, 255, 0.14);
+        --fallback-muted: #a1a1aa;
+        --fallback-muted-bg: rgba(255, 255, 255, 0.08);
+        --fallback-accent: rgba(255, 255, 255, 0.09);
+        --fallback-secondary: rgba(255, 255, 255, 0.12);
+        --fallback-primary: #f4f4f5;
+        --fallback-primary-fg: #18181b;
+        --fallback-destructive: #f87171;
+        --fallback-ring: #a1a1aa;
+        --fallback-success: #4ade80;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.light) {
+          color-scheme: dark;
+          --fallback-fg: #f4f4f5;
+          --fallback-bg: #18181b;
+          --fallback-card: rgba(255, 255, 255, 0.02);
+          --fallback-border: rgba(255, 255, 255, 0.14);
+          --fallback-muted: #a1a1aa;
+          --fallback-muted-bg: rgba(255, 255, 255, 0.08);
+          --fallback-accent: rgba(255, 255, 255, 0.09);
+          --fallback-secondary: rgba(255, 255, 255, 0.12);
+          --fallback-primary: #f4f4f5;
+          --fallback-primary-fg: #18181b;
+          --fallback-destructive: #f87171;
+          --fallback-ring: #a1a1aa;
+          --fallback-success: #4ade80;
+        }
       }
       * {
         box-sizing: border-box;
@@ -18,8 +65,8 @@
         font-family: var(--orca-font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
         font-size: 13px;
         line-height: 1.5;
-        color: var(--orca-foreground, #18181b);
-        background: var(--orca-background, #ffffff);
+        color: var(--orca-foreground, var(--fallback-fg));
+        background: var(--orca-background, var(--fallback-bg));
         -webkit-font-smoothing: antialiased;
       }
       .page {
@@ -34,7 +81,7 @@
         justify-content: space-between;
         gap: 12px;
         padding: 10px 20px;
-        border-bottom: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
+        border-bottom: 1px solid var(--orca-border, var(--fallback-border));
         flex-shrink: 0;
         flex-wrap: wrap;
       }
@@ -47,8 +94,8 @@
         appearance: none;
         border: 1px solid transparent;
         background: transparent;
-        color: var(--orca-muted-foreground, #71717a);
-        border-radius: 6px;
+        color: var(--orca-muted-foreground, var(--fallback-muted));
+        border-radius: calc(var(--orca-radius, 10px) - 4px);
         padding: 5px 11px;
         font: inherit;
         font-size: 12.5px;
@@ -56,13 +103,13 @@
         cursor: pointer;
       }
       .tab-btn:hover {
-        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
-        color: var(--orca-foreground, #18181b);
+        background: var(--orca-accent, var(--fallback-accent));
+        color: var(--orca-foreground, var(--fallback-fg));
       }
       .tab-btn[aria-selected='true'] {
-        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
-        color: var(--orca-foreground, #18181b);
-        border-color: var(--orca-border, rgba(128, 128, 128, 0.22));
+        background: var(--orca-secondary, var(--fallback-secondary));
+        color: var(--orca-foreground, var(--fallback-fg));
+        border-color: var(--orca-border, var(--fallback-border));
       }
       .toolbar-right {
         display: flex;
@@ -71,10 +118,10 @@
       }
       .save-pill {
         font-size: 11.5px;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       .save-pill.ok {
-        color: #16a34a;
+        color: var(--fallback-success);
       }
       .content {
         flex: 1;
@@ -98,9 +145,9 @@
         }
       }
       .card {
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
-        border-radius: 10px;
-        background: var(--orca-card, transparent);
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        border-radius: calc(var(--orca-radius, 10px) + 2px);
+        background: var(--orca-card, var(--fallback-card));
         padding: 14px;
       }
       .card + .card {
@@ -114,7 +161,7 @@
       .card-desc {
         margin: 0 0 12px;
         font-size: 12px;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       .list-head {
         display: flex;
@@ -127,7 +174,7 @@
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       .tpl-list {
         display: flex;
@@ -140,8 +187,8 @@
         text-align: left;
         border: 1px solid transparent;
         background: transparent;
-        color: var(--orca-foreground, #18181b);
-        border-radius: 7px;
+        color: var(--orca-foreground, var(--fallback-fg));
+        border-radius: calc(var(--orca-radius, 10px) - 2px);
         padding: 8px 10px;
         font: inherit;
         cursor: pointer;
@@ -150,11 +197,11 @@
         gap: 2px;
       }
       .tpl-item:hover {
-        background: var(--orca-accent, rgba(128, 128, 128, 0.1));
+        background: var(--orca-accent, var(--fallback-accent));
       }
       .tpl-item[aria-current='true'] {
-        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
-        border-color: var(--orca-border, rgba(128, 128, 128, 0.24));
+        background: var(--orca-secondary, var(--fallback-secondary));
+        border-color: var(--orca-border, var(--fallback-border));
       }
       .tpl-item-top {
         display: flex;
@@ -176,17 +223,18 @@
         min-width: 18px;
         height: 18px;
         padding: 0 5px;
-        border-radius: 4px;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.25));
-        background: var(--orca-muted, rgba(128, 128, 128, 0.08));
-        color: var(--orca-muted-foreground, #71717a);
+        border-radius: 5px;
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        background: var(--orca-muted, var(--fallback-muted-bg));
+        color: var(--orca-muted-foreground, var(--fallback-muted));
         font-family: var(--orca-font-mono, ui-monospace, monospace);
         font-size: 10px;
+        font-variant-numeric: tabular-nums;
         line-height: 1;
       }
       .tpl-item-sub {
         font-size: 11px;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -198,11 +246,11 @@
         padding: 1px 7px;
         font-size: 10.5px;
         font-weight: 500;
-        background: var(--orca-secondary, rgba(128, 128, 128, 0.16));
-        color: var(--orca-secondary-foreground, var(--orca-foreground, #18181b));
+        background: var(--orca-secondary, var(--fallback-secondary));
+        color: var(--orca-secondary-foreground, var(--orca-foreground, var(--fallback-fg)));
       }
       .badge.accent {
-        background: color-mix(in srgb, var(--orca-primary, #18181b) 14%, transparent);
+        background: color-mix(in srgb, var(--orca-primary, var(--fallback-primary)) 14%, transparent);
       }
       .form-grid {
         display: grid;
@@ -223,11 +271,11 @@
       .field label {
         font-size: 12px;
         font-weight: 500;
-        color: var(--orca-foreground, #18181b);
+        color: var(--orca-foreground, var(--fallback-fg));
       }
       .field-hint {
         font-size: 11px;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       input[type='text'],
       input[type='password'],
@@ -235,10 +283,10 @@
       select,
       textarea {
         width: 100%;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.25));
-        border-radius: 6px;
-        background: var(--orca-input, var(--orca-background, transparent));
-        color: var(--orca-foreground, #18181b);
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        border-radius: calc(var(--orca-radius, 10px) - 4px);
+        background: var(--orca-input, var(--orca-background, var(--fallback-bg)));
+        color: var(--orca-foreground, var(--fallback-fg));
         font: inherit;
         font-size: 12.5px;
         padding: 6px 9px;
@@ -247,7 +295,7 @@
       input:focus,
       select:focus,
       textarea:focus {
-        border-color: var(--orca-ring, #71717a);
+        border-color: var(--orca-ring, var(--fallback-ring));
       }
       textarea.mono {
         font-family: var(--orca-font-mono, ui-monospace, monospace);
@@ -263,9 +311,9 @@
       }
       .chip {
         appearance: none;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.24));
+        border: 1px solid var(--orca-border, var(--fallback-border));
         background: transparent;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
         border-radius: 5px;
         padding: 2px 7px;
         font-family: var(--orca-font-mono, ui-monospace, monospace);
@@ -273,8 +321,8 @@
         cursor: pointer;
       }
       .chip:hover {
-        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
-        color: var(--orca-foreground, #18181b);
+        background: var(--orca-accent, var(--fallback-accent));
+        color: var(--orca-foreground, var(--fallback-fg));
       }
       .row-actions {
         display: flex;
@@ -286,10 +334,10 @@
       }
       .btn {
         appearance: none;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.26));
-        background: var(--orca-secondary, rgba(128, 128, 128, 0.14));
-        color: var(--orca-secondary-foreground, var(--orca-foreground, #18181b));
-        border-radius: 6px;
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        background: var(--orca-secondary, var(--fallback-secondary));
+        color: var(--orca-secondary-foreground, var(--orca-foreground, var(--fallback-fg)));
+        border-radius: calc(var(--orca-radius, 10px) - 4px);
         padding: 5px 11px;
         font: inherit;
         font-size: 12px;
@@ -300,23 +348,23 @@
         opacity: 0.88;
       }
       .btn.primary {
-        background: var(--orca-primary, #18181b);
-        color: var(--orca-primary-foreground, #fafafa);
-        border-color: var(--orca-primary, #18181b);
+        background: var(--orca-primary, var(--fallback-primary));
+        color: var(--orca-primary-foreground, var(--fallback-primary-fg));
+        border-color: var(--orca-primary, var(--fallback-primary));
       }
       .btn.ghost {
         background: transparent;
         border-color: transparent;
-        color: var(--orca-muted-foreground, #71717a);
+        color: var(--orca-muted-foreground, var(--fallback-muted));
       }
       .btn.ghost:hover:not(:disabled) {
-        background: var(--orca-accent, rgba(128, 128, 128, 0.12));
-        color: var(--orca-foreground, #18181b);
+        background: var(--orca-accent, var(--fallback-accent));
+        color: var(--orca-foreground, var(--fallback-fg));
       }
       .btn.danger {
         background: transparent;
-        color: var(--orca-destructive, #dc2626);
-        border-color: color-mix(in srgb, var(--orca-destructive, #dc2626) 35%, transparent);
+        color: var(--orca-destructive, var(--fallback-destructive));
+        border-color: color-mix(in srgb, var(--orca-destructive, var(--fallback-destructive)) 35%, transparent);
       }
       .btn:disabled {
         opacity: 0.5;
@@ -328,17 +376,17 @@
         justify-content: space-between;
         gap: 12px;
         padding: 8px 0;
-        border-top: 1px solid var(--orca-border, rgba(128, 128, 128, 0.15));
+        border-top: 1px solid var(--orca-border, var(--fallback-border));
       }
       .switch-row:first-of-type {
         border-top: none;
       }
       .sandbox-output {
         margin-top: 10px;
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
-        border-radius: 7px;
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        border-radius: calc(var(--orca-radius, 10px) - 2px);
         padding: 10px;
-        background: color-mix(in srgb, var(--orca-muted, #71717a) 7%, transparent);
+        background: color-mix(in srgb, var(--orca-muted, var(--fallback-muted)) 7%, transparent);
         font-family: var(--orca-font-mono, ui-monospace, monospace);
         font-size: 11.5px;
         white-space: pre-wrap;
@@ -350,7 +398,7 @@
         gap: 8px;
         align-items: start;
         padding: 10px 0;
-        border-top: 1px solid var(--orca-border, rgba(128, 128, 128, 0.16));
+        border-top: 1px solid var(--orca-border, var(--fallback-border));
       }
       .var-row:first-child {
         border-top: none;
@@ -362,8 +410,8 @@
         }
       }
       .route-card {
-        border: 1px solid var(--orca-border, rgba(128, 128, 128, 0.22));
-        border-radius: 8px;
+        border: 1px solid var(--orca-border, var(--fallback-border));
+        border-radius: var(--orca-radius, 10px);
         padding: 12px;
         margin-bottom: 10px;
       }
