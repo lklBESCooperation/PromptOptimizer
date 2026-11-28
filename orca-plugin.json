@@ -7,6 +7,11 @@
   "name": "Prompt Optimizer",
   "version": "1.2.0",
   "description": "In-place prompt refinement with streaming preview, quick mode picker popover, custom system prompts, reusable variables, and model routing.",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Prompt Optimizer 插件介绍封面：展示输入框一键优化、快速模式选择弹层及多模型路由配置"
+  },
   "license": "MIT",
   "repository": "https://github.com/lklBESCooperation/PromptOptimizer",
   "homepage": "https://github.com/lklBESCooperation/PromptOptimizer",

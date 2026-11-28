@@ -169,6 +169,33 @@ export function validatePlugin(root = resolve(dirname(fileURLToPath(import.meta.
 
   verifyExactRelativeFile(root, manifest.main, 'manifest.main')
 
+  if (manifest.icon) {
+    verifyExactRelativeFile(root, manifest.icon, 'manifest.icon')
+    const iconStat = lstatSync(resolve(root, manifest.icon))
+    if (iconStat.size > 256 * 1024) {
+      throw new Error(`manifest.icon exceeds 256 KB limit: ${iconStat.size} bytes`)
+    }
+  }
+  if (manifest.cover) {
+    if (typeof manifest.cover !== 'object' || typeof manifest.cover.alt !== 'string' || !manifest.cover.alt.trim()) {
+      throw new Error('manifest.cover.alt must be a non-empty string')
+    }
+    verifyExactRelativeFile(root, manifest.cover.path, 'manifest.cover.path')
+    const coverStat = lstatSync(resolve(root, manifest.cover.path))
+    if (coverStat.size > 1024 * 1024) {
+      throw new Error(`manifest.cover.path exceeds 1024 KB limit: ${coverStat.size} bytes`)
+    }
+  }
+  if (Array.isArray(manifest.screenshots)) {
+    for (let i = 0; i < manifest.screenshots.length; i += 1) {
+      const item = manifest.screenshots[i]
+      if (!item || typeof item.alt !== 'string' || !item.alt.trim()) {
+        throw new Error(`manifest.screenshots[${i}].alt must be a non-empty string`)
+      }
+      verifyExactRelativeFile(root, item.path, `manifest.screenshots[${i}].path`)
+    }
+  }
+
   const composerActions = manifest.contributes?.composerActions ?? []
   for (const action of composerActions) {
     if (action.entry) {
