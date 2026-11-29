@@ -11,7 +11,7 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
     const result = validatePlugin()
     expect(result.manifest.id).toBe('prompt-optimizer')
     expect(result.manifest.publisher).toBe('lklbescooperation')
-    expect(result.manifest.version).toBe('1.2.0')
+    expect(result.manifest.version).toBe('1.3.0')
     expect(result.manifest.version).toBe(result.pkg.version)
     expect(result.manifest.icon).toBe('images/icon.png')
     expect(result.manifest.cover).toMatchObject({
