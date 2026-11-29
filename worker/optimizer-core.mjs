@@ -457,7 +457,7 @@ export async function optimizePromptWithRouting({
     )
     if (!apiKey && !isLocalhost) {
       if (config.routingMode === 'llm' && !config.fallbackToLocalOnError) {
-        throw new Error(`路由「${route.name}」尚未配置 API Key，请前往左侧 Prompt Optimizer 页面配置。`)
+        throw new Error(`路由「${route.name}」尚未配置 API Key，请前往左侧「提示词优化」页面配置。`)
       }
     } else {
       try {

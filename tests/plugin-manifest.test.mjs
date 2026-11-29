@@ -10,6 +10,7 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
   it('satisfies Orca v2 manifest, zero-dependency, and artifact integrity checks', () => {
     const result = validatePlugin()
     expect(result.manifest.id).toBe('prompt-optimizer')
+    expect(result.manifest.name).toBe('提示词优化')
     expect(result.manifest.publisher).toBe('lklbescooperation')
     expect(result.manifest.version).toBe('1.3.0')
     expect(result.manifest.version).toBe(result.pkg.version)
@@ -24,6 +25,9 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
       'settings:own',
       'secrets:own'
     ])
+    expect(result.manifest.contributes.composerActions).toHaveLength(1)
+    expect(result.manifest.contributes.composerActions[0].id).toBe('template-optimize')
+    expect(result.manifest.contributes.pages[0].title).toBe('提示词优化')
     expect(result.runtimeTree.hash).toMatch(/^[0-9a-f]{64}$/)
     expect(result.fullTree.hash).toMatch(/^[0-9a-f]{64}$/)
   })
@@ -43,7 +47,8 @@ describe('Prompt Optimizer plugin manifest & tree contract', () => {
     }
 
     expect(popoverHtml).toContain('height: auto;')
-    expect(popoverHtml).toContain('padding: 7px 8px 7px 14px;')
+    expect(popoverHtml).toContain('padding: 9px 12px;')
+    expect(popoverHtml).toContain('padding: 9px 12px 9px 16px;')
     expect(popoverHtml).toContain('scrollbar-width: thin;')
     expect(popoverHtml).toContain('overflow-x: hidden;')
     expect(popoverHtml).toContain('-webkit-line-clamp: 2;')

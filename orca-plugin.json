@@ -4,13 +4,13 @@
   "execution": "trusted-worker",
   "id": "prompt-optimizer",
   "publisher": "lklbescooperation",
-  "name": "Prompt Optimizer",
+  "name": "提示词优化",
   "version": "1.3.0",
   "description": "In-place prompt refinement with streaming preview, quick mode picker popover, custom system prompts, reusable variables, and model routing.",
   "icon": "images/icon.png",
   "cover": {
     "path": "images/cover.png",
-    "alt": "Prompt Optimizer 插件介绍封面：展示输入框一键优化、快速模式选择弹层及多模型路由配置"
+    "alt": "提示词优化插件介绍封面：展示输入框快速模式选择弹层及多模型路由配置"
   },
   "license": "MIT",
   "repository": "https://github.com/lklBESCooperation/PromptOptimizer",
@@ -27,18 +27,8 @@
   "contributes": {
     "composerActions": [
       {
-        "id": "quick-optimize",
-        "title": "一键优化提示词",
-        "tooltip": "使用默认模式一键优化",
-        "icon": "wand-sparkles",
-        "mode": "command",
-        "placement": "right",
-        "when": "has-draft",
-        "shortcut": "Mod+Shift+P"
-      },
-      {
         "id": "template-optimize",
-        "title": "选择优化模式",
+        "title": "提示词优化",
         "tooltip": "选择优化模式并一键应用",
         "icon": "sparkles",
         "mode": "popover",
@@ -52,7 +42,7 @@
     "pages": [
       {
         "id": "optimizer-settings",
-        "title": "Prompt Optimizer",
+        "title": "提示词优化",
         "icon": "wand-sparkles",
         "entry": "ui/page.html",
         "ui": "html",
